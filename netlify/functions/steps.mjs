@@ -28,7 +28,10 @@ export default async (req) => {
       else daysRaw += "\n" + (await req.text());
     } catch (e) {}
   }
-  pairs = pairs.concat(parseDays(daysRaw));
+  const multi = parseDays(daysRaw);
+  // "in the last 7 days" starts partway through the oldest day, so its total is incomplete: skip it.
+  if (multi.length >= 3) { const oldest = multi.map((p) => p[0]).sort()[0]; pairs = pairs.concat(multi.filter((p) => p[0] !== oldest)); }
+  else pairs = pairs.concat(multi);
   const now = Date.now(), maxDate = new Date(now + 36 * 3600e3).toISOString().slice(0, 10), minDate = new Date(now - 400 * 864e5).toISOString().slice(0, 10);
   pairs = pairs.filter(([d, n]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= maxDate && d >= minDate && n >= 0 && n <= 200000);
   if (!pairs.length) return text("No valid days found. Send date=YYYY-MM-DD&steps=N, or days with one 'YYYY-MM-DD steps' per line.", 400);
