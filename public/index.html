@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Fuel · Calorie & Activity Tracker</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔥%3C/text%3E%3C/svg%3E"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.json"><meta name="apple-mobile-web-app-title" content="Fuel"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <style>
 :root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--c2:#2c2c2e;--tx:#fff;--mu:#8e8e93;--p:#ff6b6b;--c:#ffb454;--f:#5ac8fa;--w:#4aa8ff;--ok:#34c759;--acc:#ffffff;--acct:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{max-width:640px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:0 0 10px}.mu{color:var(--mu)}.sm{font-size:12.5px}
 .card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0}
@@ -12,7 +12,7 @@ h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:0 0 10px}.mu{color:var(-
 button,select,input,textarea{font:inherit;color:inherit}
 .btn{background:var(--acc);color:var(--acct);border:0;border-radius:14px;padding:11px 16px;font-weight:600;cursor:pointer}
 .btn.s{background:var(--c2);color:#fff}.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}.btn.d{background:#3a1c1c;color:#ff8a8a}
-input,select,textarea{background:var(--c2);border:1px solid #3a3a3c;border-radius:12px;padding:10px;width:100%}
+input,select,textarea{font-size:16px;background:var(--c2);border:1px solid #3a3a3c;border-radius:12px;padding:10px;width:100%}
 label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{grid-template-columns:repeat(3,1fr)}
 .days{display:flex;gap:6px}.day{flex:1;text-align:center;padding:8px 0;border-radius:14px;background:var(--card);cursor:pointer;font-size:12px;color:var(--mu)}
@@ -66,8 +66,10 @@ details summary{cursor:pointer;color:#9db4ff;font-size:14px;padding:8px 0}
 .cf{position:fixed;top:-12px;width:9px;height:14px;z-index:50;border-radius:2px;pointer-events:none;animation:fall 1.8s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.9}}
 #toast button{background:none;border:0;color:var(--acc);font-weight:700;margin-left:12px;font-size:14px;cursor:pointer}
+.cw{width:60px;height:60px;border-radius:30px;padding:4px;position:relative;cursor:pointer;margin:0;background:conic-gradient(#f44,#fd4,#4f6,#4ef,#46f,#f4e,#f44);flex:none}.cw span{display:block;width:100%;height:100%;border-radius:50%;border:3px solid #1c1c1e}.cw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.sws button{width:38px;height:38px;border-radius:19px;border:3px solid transparent;cursor:pointer}.sws button.on{border-color:#fff;transform:scale(1.12)}
 .pbar{height:10px;background:var(--c2);border-radius:5px;overflow:hidden;margin-top:8px}.pbar>div{height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));border-radius:5px;transition:width .9s}
+*{touch-action:manipulation}button,.chip,.day{-webkit-user-select:none;user-select:none}
 </style></head><body>
 <div id="app"></div>
 <button class="fab" onclick="plus()" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -93,7 +95,7 @@ const syncMsg=()=>sync.on?`<b style="color:var(--ok)">Cloud sync is on.</b> Your
 const sfx=(()=>{let ctx=null;const on=()=>S.st.snd!==false;
 function c(){if(ctx&&ctx.state=='closed')ctx=null;if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(ctx.state!='running'){try{ctx.resume()}catch(e){}}return ctx}
 function wake(){if(!ctx)return;if(ctx.state!='running'){const old=ctx;ctx.resume().catch(()=>{}).then(()=>{if(ctx===old&&ctx.state!='running'){try{old.close()}catch(e){}ctx=null;c()}})}}
-document.addEventListener('touchend',wake,true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&ctx&&ctx.state=='running')ctx.suspend().catch(()=>{});});
+document.addEventListener('touchend',wake,true);let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<320&&!e.target.closest('input,textarea,select'))e.preventDefault();lastT=n},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&ctx&&ctx.state=='running')ctx.suspend().catch(()=>{});});
 function tone(f,t0,dur,type,vol,f2){const a=c();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
 return{tap(){if(on())tone(1100,0,.045,'sine',.05,720)},
 add(){if(!on())return;tone(330,0,.28,'triangle',.05,700);tone(523,.04,.12,'sine',.09);tone(784,.14,.2,'sine',.09)},
@@ -111,7 +113,7 @@ function stepKcal(n){const kg=+S.st.w,h=+S.st.h;if(!n||!kg)return 0;const stride
 function day(d){const t={cal:0,p:0,c:0,f:0};t.fs=S.foods.filter(x=>x.date===d);t.as=S.acts.filter(x=>x.date===d);t.fs.forEach(x=>{t.cal+=x.cal;t.p+=x.p;t.c+=x.c;t.f+=x.f});
 t.steps=((S.steps||{})[d]||{}).n||0;t.sk=stepKcal(t.steps);t.skip=t.as.filter(x=>t.steps>0&&WALK.test(x.name));t.exA=t.as.filter(x=>!t.skip.includes(x)).reduce((a,x)=>a+x.kcal,0);t.ex=t.exA+t.sk;
 t.w=S.water.filter(x=>x.date===d).reduce((a,x)=>a+x.ml,0);return t}
-function energy(hs){const s=S.st,a=+s.age,h=+s.h,w=+s.w;if(!a||!h||!w)return null;const bmr=10*w+6.25*h-5*a+(s.sex=='m'?5:-161);return{bmr,base:bmr*(hs?1.2:s.lvl)}}
+function energy(hs){const s=S.st,a=+s.age,h=+s.h,w=+s.w;if(!a||!h||!w)return null;const bmr=10*w+6.25*h-5*a+(s.sex=='m'?5:-161);return{bmr:Math.round(bmr),base:Math.round(bmr*(hs?1.2:s.lvl))}}
 const wgMl=()=>{const g=+S.st.wg||(S.st.unit=='oz'?68:2000);return S.st.unit=='oz'?g*29.5735:g};const wfmt=ml=>S.st.unit=='oz'?R(ml/29.5735)+' oz':R(ml)+' ml';
 const fixed=(n)=>Math.round(n*10)/10;
 function shift(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return iso(x)}
@@ -156,11 +158,11 @@ ${S.st.mac?`<div class="grid g3"><div class="card" style="margin:0"><div class="
 <div class="card"><h2>Exercise burned (est.)</h2>${bars(D.map(x=>R(x.ex)),lb,'#34c759')}<div class="sm mu">Total ${R(D.reduce((a,x)=>a+x.ex,0))} kcal · ${D.reduce((a,x)=>a+x.as.reduce((b,y)=>b+y.min,0),0)} active minutes · weekly avg ${R(D.reduce((a,x)=>a+x.ex,0)/range*7)} kcal/week</div></div>
 <div class="card"><h2>Steps</h2>${bars(D.map(x=>x.steps),lb,'#af52de')}<div class="sm mu">Daily average ${R(D.reduce((a,x)=>a+x.steps,0)/Math.max(1,D.filter(x=>x.steps).length)).toLocaleString()} on days with steps</div></div><div class="card"><h2>Water</h2>${bars(D.map(x=>R(x.w)),lb,'#4aa8ff',wgMl())}<div class="sm mu">Daily average ${wfmt(D.reduce((a,x)=>a+x.w,0)/range)}</div></div>
 <div class="card"><h2>Records</h2><div class="sm mu">Tap a day to open its food log and activities.</div>${[...ds].reverse().filter((d,i)=>D[ds.indexOf(d)].fs.length||D[ds.indexOf(d)].as.length).map(d=>{const x=D[ds.indexOf(d)];return `<div class="ent" style="cursor:pointer" onclick="cur='${d}';wEnd='${d}';tab='diary';render()"><div class="g">${d}</div><div class="sm mu">${R(x.cal)} kcal · ${R(x.ex)} burned</div></div>`}).join('')||'<div class="mu sm" style="padding-top:8px">No records in this range.</div>'}</div>`}
-function vSet(){const s=S.st,e=energy(false),minor=+s.age>0&&+s.age<18,sug=e?Math.round((e.base)/50)*50:null;
+function vSet(){const s=S.st,e=energy(false),minor=+s.age>0&&+s.age<18,sug=e?e.base:null;
 const f=(k,l,t='number')=>`<div><label>${l}</label><input type="${t}" step="any" value="${esc(s[k])}" onchange="setv('${k}',this.value,'${t}')"></div>`;
 return `<h1>Settings</h1><div class="card"><h2>Body & activity</h2><div class="grid">${f('age','Age')}<div><label>Sex (for estimation equation)</label><select onchange="setv('sex',this.value)"><option value="f" ${s.sex=='f'?'selected':''}>Female</option><option value="m" ${s.sex=='m'?'selected':''}>Male</option></select></div><div><label>Height</label><div class="row"><input type="number" inputmode="numeric" placeholder="ft" value="${s.h?Math.floor(R(s.h/2.54)/12):''}" id="hft" onchange="setH()"><span class="mu">ft</span><input type="number" inputmode="numeric" placeholder="in" value="${s.h?R(s.h/2.54)%12:''}" id="hin" onchange="setH()"><span class="mu">in</span></div></div><div><label>Weight (${wU()})</label><input type="number" step="any" inputmode="decimal" value="${s.w?wDisp(+s.w):''}" onchange="setW(this.value)"></div><div><label>Weight unit</label><select onchange="setv('wu',this.value)"><option value="lb" ${s.wu!='kg'?'selected':''}>Pounds (lb)</option><option value="kg" ${s.wu=='kg'?'selected':''}>Kilograms (kg)</option></select></div></div><div class="sm mu" style="margin-top:6px">Weigh-ins update this automatically using your trend weight.</div><label>Goal weight (${wU()}, optional)</label><input type="number" step="any" inputmode="decimal" value="${s.gw?wDisp(+s.gw):''}" onchange="setGW(this.value)"><label>Normal daily activity (excluding workouts you log)</label><select onchange="setv('lvl',+this.value)">${[[1.2,'Sedentary (×1.2)'],[1.3,'Lightly active (×1.3)'],[1.4,'Moderately active (×1.4)'],[1.5,'Very active (×1.5)']].map(o=>`<option value="${o[0]}" ${s.lvl==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
 ${minor?'<div class="calc" style="margin-top:10px">Since you are under 18, this app does not suggest a calorie deficit or weight-loss target. It is for general nutrition tracking. Growing bodies need enough fuel, so talk to a doctor or dietitian before changing how you eat.</div>':''}
-${sug?`<div class="calc" style="margin-top:10px">Estimated maintenance (resting + normal daily activity, no workouts): <b>~${sug} kcal</b>. ${minor?'Use this as a general reference only.':'A deficit or surplus is your choice; nothing is set automatically.'}</div>`:''}</div>
+${sug?`<div class="calc" style="margin-top:10px">Estimated maintenance (resting + normal daily activity, no workouts): <b>${sug} kcal</b>. ${minor?'Use this as a general reference only.':'A deficit or surplus is your choice; nothing is set automatically.'}</div>`:''}</div>
 <div class="card"><h2>Targets (you control these)</h2><div class="grid">${f('cal','Calories / day')}${f('wg','Water goal ('+s.unit+')')}${s.mac?f('p','Protein (g)')+f('c','Carbs (g)')+f('f','Fat (g)'):''}</div>
 ${goalCard()}<label class="row" style="margin-top:12px;font-size:14px;color:#fff"><input type="checkbox" style="width:auto" ${s.mac?'checked':''} onchange="setv('mac',this.checked)"> Also track protein, carbs and fat (off = calories only)</label>
 <label class="row" style="margin-top:12px;font-size:14px;color:#fff"><input type="checkbox" style="width:auto" ${s.snd!==false?'checked':''} onchange="setv('snd',this.checked)"> Sound effects</label>
@@ -277,7 +279,9 @@ openM(`<h2>Review your meal</h2><div class="calc" style="margin-bottom:8px">✨ 
 function confirmScan(){const tg=+S.st.cal||0,before=day(cur).cal;scan.items.forEach((i,n)=>S.foods.push({id:uid(),date:cur,meal:scan.meal,name:i.name,portion:i.serving||'',s:i.k,cal:i.cal*i.k,p:(i.p||0)*i.k,c:(i.c||0)*i.k,f:(i.f||0)*i.k,img:n==0?scan.img:''}));save();closeM();tab='diary';render(1);const after=day(cur).cal;sfx.add();if(tg&&before<tg&&after>=tg){setTimeout(()=>{sfx.goal();confetti()},380);toast('Calorie target reached 🎯')}else toast('Meal added')}
 /* ===== design ===== */
 const ACCS=[['#ffffff','White'],['#c77dff','Purple'],['#3ee0b0','Mint'],['#ff6fae','Pink'],['#ffa53d','Orange'],['#5cb8ff','Blue'],['#ffd34d','Gold']];
-function theme(){const r=document.documentElement.style;r.setProperty('--acc',S.st.acc||'#ffffff');document.body.classList.toggle('glow',S.st.glow!==false)}
+function lum(h){const m=/^#?([\da-f]{6})$/i.exec(h||'');if(!m)return 1;const n=parseInt(m[1],16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function liveAcc(v){const r=document.documentElement.style;r.setProperty('--acc',v);r.setProperty('--acct',lum(v)>.4?'#000':'#fff');const w=document.querySelector('.cw span');if(w)w.style.background=v}
+function theme(){const r=document.documentElement.style;r.setProperty('--acc',S.st.acc||'#ffffff');r.setProperty('--acct',lum(S.st.acc||'#ffffff')>.4?'#000':'#fff');document.body.classList.toggle('glow',S.st.glow!==false)}
 const CNT={};
 function postFx(A){A.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,to=+el.dataset.n,fr=CNT[k];CNT[k]=to;if(fr==null||fr==to)return;const t0=performance.now(),D=650;const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=R(fr+(to-fr)*e).toLocaleString();if(p<1)requestAnimationFrame(step)};el.textContent=R(fr).toLocaleString();requestAnimationFrame(step)});
 A.querySelectorAll('.wl').forEach(el=>{const k='wl'+(el.dataset.k||''),to=+el.dataset.y,fr=CNT[k]??(+el.dataset.y0);CNT[k]=to;el.style.transform=`translateY(${fr}px)`;el.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.transform=`translateY(${to}px)`))});
@@ -289,7 +293,7 @@ function mainCard(d,e,tgt,rem){const s=S.st,gd=s.goal=='deficit'?(+s.gamt||0):0,
 let ringH,info;
 if(useDef){const df=e.base+d.ex-d.cal,p=gd?df/gd:(df>0?1:0),hit=gd&&df>=gd,col=df<0?'#ff6b6b':hit?'#34c759':'var(--acc)';
 ringH=bigRing(Math.abs(df),df<0?1:p,col,df<0?'kcal surplus':'kcal deficit',gd?(hit?'goal reached ✓':'goal '+gd):'');
-info=`Projected deficit for today = estimated burn ${R(e.base+d.ex)} − eaten ${R(d.cal)}. Early in the day this is high because you haven't eaten yet, so watch it by the evening. ${gd?`Your goal deficit is ${gd} kcal/day.`:'Set a deficit goal in Settings to fill this ring.'} Tap the ring to switch to calories remaining.`}
+info=`Projected deficit for today = burn ${R(e.base+d.ex)} (${d.steps>0?'baseline '+e.base:'maintenance '+e.base}${d.ex?' + steps/exercise '+R(d.ex):''}) − eaten ${R(d.cal)}. Early in the day this is high because you haven't eaten yet, so watch it by the evening. ${gd?`Your goal deficit is ${gd} kcal/day.`:'Set a deficit goal in Settings to fill this ring.'} Tap the ring to switch to calories remaining.`}
 else{const p=tgt?d.cal/tgt:0;ringH=bigRing(Math.abs(rem),p,d.cal>tgt?'#ff6b6b':'var(--acc)',rem<0?'over target':'remaining','');
 info=`Remaining = target ${tgt} − eaten ${R(d.cal)}${s.eb?` + exercise ${R(d.ex)} (eat-back is ON)`:''} = <b>${R(rem)}</b>.${e?' Tap the ring to see your deficit.':' Add age, height and weight in Settings to see your deficit.'}`}
 const st=(l,v,k)=>`<div class="mu sm" style="margin-top:10px">${l}</div><div style="font-size:22px;font-weight:700">${v}</div>`;
@@ -309,7 +313,7 @@ let newB=[];
 function checkBadges(){const b=bstats(),first=!S.badges;S.badges=S.badges||{};const got=[];BADGES.forEach(x=>{if(!S.badges[x[0]]&&x[4](b)){S.badges[x[0]]=today;got.push(x)}});if(!got.length&&!first)return;save.b=1;save();save.b=0;if(first||!got.length)return;newB=got.map(x=>x[0]);setTimeout(()=>{sfx.goal();confetti();toast('🏅 Badge unlocked: '+got.map(x=>x[1]+' '+x[2]).join(', '))},250);if(tab=='prog')render()}
 function badgeCard(){const n=Object.keys(S.badges||{}).length;return `<div class="card"><h2>Badges <span class="mu sm">${n} / ${BADGES.length}</span></h2><div class="badges">${BADGES.map(x=>{const on=S.badges&&S.badges[x[0]];return `<div class="bdg ${on?'':'off'} ${newB.includes(x[0])?'new':''}"><div class="e">${x[1]}</div><div class="n">${x[2]}</div><div class="d">${on?'Earned '+new Date(on+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):x[3]}</div></div>`}).join('')}</div></div>`}
 /* look & feel settings */
-function lookCard(){const s=S.st;return `<div class="card"><h2>Look & feel</h2><label>Accent colour</label><div class="sws">${ACCS.map(a=>`<button aria-label="${a[1]}" class="${(s.acc||'#ffffff')==a[0]?'on':''}" style="background:${a[0]}" onclick="setv('acc','${a[0]}')"></button>`).join('')}</div>
+function lookCard(){const s=S.st;return `<div class="card"><h2>Look & feel</h2><label>Accent colour (tap the circle to pick any colour)</label><div class="row" style="margin-top:6px"><label class="cw"><span style="background:${s.acc||'#ffffff'}"></span><input type="color" value="${s.acc||'#ffffff'}" oninput="liveAcc(this.value)" onchange="setv('acc',this.value)"></label><div class="g sm mu">Current: ${esc((s.acc||'#ffffff').toUpperCase())}</div><button class="btn s sm" onclick="setv('acc','#ffffff')">Reset</button></div>
 <label class="row" style="margin-top:12px;font-size:14px;color:#fff"><input type="checkbox" style="width:auto" ${s.glow!==false?'checked':''} onchange="setv('glow',this.checked)"> Glow behind the main ring</label>
 <label>Main ring shows</label><select onchange="setv('ring',this.value)"><option value="def" ${s.ring!='rem'?'selected':''}>Today's deficit</option><option value="rem" ${s.ring=='rem'?'selected':''}>Calories remaining</option></select></div>`}
 /* swipe to delete */
