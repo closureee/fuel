@@ -26,8 +26,9 @@ async function geminiModels(key) {
   }
   return [...new Set([...env, ...gemCache.slice(0, 4), ...fallback])].slice(0, 6);
 }
-async function gemini(key, prompt, image, started, attempt) {
-  const list = await geminiModels(key);
+async function gemini(key, prompt, image, started, attempt, prefer) {
+  let list = await geminiModels(key);
+  if (prefer && /^gemini-[\w.-]+$/.test(prefer)) list = [prefer, ...list.filter((m) => m !== prefer)];
   const i = Math.max(0, attempt | 0);
   if (i >= list.length) return json({ error: "Google's free AI is busy right now. Try again in a few minutes, or enter it by hand." }, 503);
   const model = list[i];
@@ -53,7 +54,7 @@ async function gemini(key, prompt, image, started, attempt) {
     return json({ error: "AI error (" + model + ": " + msg + ")" }, 502);
   }
   const text = ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
-  try { return json(parse(text)); } catch (e) { return retry("unreadable answer"); }
+  try { return json({ ...parse(text), model }); } catch (e) { return retry("unreadable answer"); }
 }
 export default async (req) => {
   if (!pinConfigured()) return json({ error: NOPIN }, 500);
@@ -62,7 +63,7 @@ export default async (req) => {
   if (req.method === "GET") return json({ on: !!(key || gkey) });
   if (!key && !gkey) return json({ error: "AI is not set up. Add GEMINI_API_KEY in Netlify, then redeploy." }, 501);
   try {
-    const { mode, text, serving, image, attempt } = await req.json();
+    const { mode, text, serving, image, attempt, prefer } = await req.json();
     let models, content;
     if (mode === "photo") {
       if (!image) return json({ error: "No photo" }, 400);
@@ -78,7 +79,7 @@ export default async (req) => {
       content = `Estimate nutrition for exactly ONE serving of this food: "${name}". Serving: "${String(serving || "").slice(0, 100) || "one typical serving"}". If it is a restaurant or branded item, use its typical published values. Return ONLY JSON: {"name":string,"serving":string,"cal":number,"p":number,"c":number,"f":number,"confidence":"low"|"medium"|"high"}. p, c, f are grams. serving describes the serving size you assumed.`;
     }
     const started = Date.now();
-    if (gkey) return await gemini(gkey, typeof content === "string" ? content : content[0].text, mode === "photo" ? image : null, started, attempt);
+    if (gkey) return await gemini(gkey, typeof content === "string" ? content : content[0].text, mode === "photo" ? image : null, started, attempt, prefer);
     let last = "";
     for (const model of models) {
       if (Date.now() - started > 6000) break;
