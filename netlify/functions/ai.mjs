@@ -8,12 +8,52 @@ function parse(t) {
   if (a < 0 || b < a) throw new Error("AI gave an unreadable answer. Try again.");
   return JSON.parse(t.slice(a, b + 1));
 }
+let gemCache = null;
+async function geminiModels(key) {
+  const env = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [];
+  const fallback = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash"];
+  if (!gemCache) {
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(3000) });
+      const j = await r.json();
+      const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+      gemCache = (j.models || [])
+        .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map((m) => m.name.replace(/^models\//, ""))
+        .filter((n) => /^gemini-[\d.]+-flash(-lite)?$/.test(n))
+        .sort((a, b) => ver(b) - ver(a) || (a.includes("lite") ? 1 : -1));
+    } catch (e) { gemCache = []; }
+  }
+  return [...new Set([...env, ...gemCache.slice(0, 3), ...fallback])];
+}
+async function gemini(key, prompt, image, started) {
+  let last = "";
+  for (const model of await geminiModels(key)) {
+    if (Date.now() - started > 6000) break;
+    const parts = [{ text: prompt }];
+    if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }),
+      signal: AbortSignal.timeout(Math.max(3000, 9000 - (Date.now() - started))),
+    });
+    const j = await r.json().catch(() => ({}));
+    const msg = (j.error && j.error.message) || String(r.status);
+    if (r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 && /key|permission/i.test(msg)) return json({ error: "Google says the API key is wrong or not allowed. Re-copy GEMINI_API_KEY into Netlify (no spaces), then redeploy. (" + msg + ")" }, 502);
+    if (r.status === 429) return json({ error: "Free AI limit reached for now. Wait a minute, or enter it by hand." }, 429);
+    if (!r.ok) { last = model + ": " + msg; if (r.status === 404 || /not found|not supported|unsupported/i.test(msg)) continue; return json({ error: "AI error (" + last + ")" }, 502); }
+    const text = ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
+    try { return json(parse(text)); } catch (e) { last = model + ": unreadable answer"; continue; }
+  }
+  return json({ error: "AI error (" + (last || "no model answered in time") + ")" }, 502);
+}
 export default async (req) => {
   if (!pinConfigured()) return json({ error: NOPIN }, 500);
   if (!authed(req)) return json({}, 401);
-  const key = (process.env.GROQ_API_KEY || "").trim();
-  if (req.method === "GET") return json({ on: !!key });
-  if (!key) return json({ error: "AI is not set up. Add GROQ_API_KEY in Netlify, then redeploy." }, 501);
+  const key = (process.env.GROQ_API_KEY || "").trim(), gkey = (process.env.GEMINI_API_KEY || "").trim();
+  if (req.method === "GET") return json({ on: !!(key || gkey) });
+  if (!key && !gkey) return json({ error: "AI is not set up. Add GEMINI_API_KEY in Netlify, then redeploy." }, 501);
   try {
     const { mode, text, serving, image } = await req.json();
     let models, content;
@@ -31,6 +71,7 @@ export default async (req) => {
       content = `Estimate nutrition for exactly ONE serving of this food: "${name}". Serving: "${String(serving || "").slice(0, 100) || "one typical serving"}". If it is a restaurant or branded item, use its typical published values. Return ONLY JSON: {"name":string,"serving":string,"cal":number,"p":number,"c":number,"f":number,"confidence":"low"|"medium"|"high"}. p, c, f are grams. serving describes the serving size you assumed.`;
     }
     const started = Date.now();
+    if (gkey) return await gemini(gkey, typeof content === "string" ? content : content[0].text, mode === "photo" ? image : null, started);
     let last = "";
     for (const model of models) {
       if (Date.now() - started > 6000) break;
