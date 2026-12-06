@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
-import { authed, json } from "./_auth.mjs";
+import { authed, json, pinConfigured, NOPIN } from "./_auth.mjs";
 export default async (req) => {
+  if (!pinConfigured()) return json({ error: NOPIN }, 500);
   if (!authed(req)) return json({}, 401);
   try {
     const store = getStore("fuel");

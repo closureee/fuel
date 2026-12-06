@@ -1,7 +1,8 @@
 import { getStore } from "@netlify/blobs";
-import { authed } from "./_auth.mjs";
+import { authed, pinConfigured, NOPIN } from "./_auth.mjs";
 const text = (t, status = 200) => new Response(t, { status, headers: { "content-type": "text/plain" } });
 export default async (req) => {
+  if (!pinConfigured()) return text(NOPIN, 500);
   if (!authed(req)) return text("Wrong PIN", 401);
   const q = new URL(req.url).searchParams;
   const date = q.get("date") || "";
