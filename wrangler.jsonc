@@ -1,0 +1,12 @@
+{
+  // Worker name must match the project name in the Cloudflare dashboard.
+  "name": "fuel",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // No id: Wrangler creates the KV namespace automatically on the first deploy.
+  "kv_namespaces": [{ "binding": "FUEL" }],
+  // Keep APP_PIN / GEMINI_API_KEY set in the dashboard across deploys.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

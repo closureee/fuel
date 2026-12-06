@@ -1,5 +1,5 @@
 # Fuel
-Personal calorie, activity, steps and water tracker. Hosted on Cloudflare Pages.
+Personal calorie, activity, steps and water tracker. Hosted on Cloudflare Workers (static assets + worker.js), deployed from GitHub with `npx wrangler deploy`.
 
 - Static app: `public/` (build output directory). No build command.
 - Server: Cloudflare Pages Functions in `functions/api/` (shared code in `lib/`).
