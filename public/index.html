@@ -86,9 +86,25 @@ details summary{cursor:pointer;color:#9db4ff;font-size:14px;padding:8px 0}
 .sdial.done .sdp{background:#34c759;color:#04220d}
 
 .wplus{width:34px;height:34px;border-radius:17px;border:0;background:var(--acc);color:var(--acct);font-size:24px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 0 2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+
+.buddy{position:fixed;left:18px;bottom:calc(80px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:26px;border:0;z-index:6;cursor:pointer;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffd34d,#ff8a3d 55%,#c77dff);box-shadow:0 0 18px rgba(255,140,60,.45),0 6px 20px #0008;animation:bfloat 3.4s ease-in-out infinite;will-change:transform}
+@keyframes bfloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-4px,0)}}
+.bav{width:38px;height:38px;border-radius:19px;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;background:radial-gradient(circle at 35% 30%,#ffd34d,#ff8a3d 55%,#c77dff);box-shadow:0 0 16px rgba(255,140,60,.45)}
+.bchat{display:flex;flex-direction:column;height:min(76vh,640px)}
+.bmsgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 8px}
+.bm{padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.4;margin:7px 0;max-width:84%;word-wrap:break-word;animation:up .28s cubic-bezier(.2,.8,.2,1) both}
+.bm.u{background:var(--acc);color:var(--acct);margin-left:auto;border-bottom-right-radius:6px}
+.bm.a{background:var(--c2);border-bottom-left-radius:6px}.bm.e{background:#3a1c1c;color:#ffb3b3;border-bottom-left-radius:6px}
+.bm ul{margin:4px 0;padding-left:18px}.bm li{margin:2px 0}
+.bchips{display:flex;gap:7px;overflow-x:auto;padding:6px 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.bchips::-webkit-scrollbar{display:none}
+.bchips button{flex:none;background:#232326;border:1px solid #333;color:#fff;border-radius:16px;padding:7px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.binp{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.binp textarea{flex:1;resize:none;height:42px;white-space:nowrap;overflow:hidden;border-radius:20px;padding:10px 14px;max-height:110px;line-height:1.35}
+.bsend{width:42px;height:42px;border-radius:21px;border:0;background:var(--acc);color:var(--acct);font-size:20px;font-weight:800;flex:none;cursor:pointer}
+.bdots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#9a9aa0;animation:bdot 1.1s infinite ease-in-out}.bdots span:nth-child(2){animation-delay:.15s}.bdots span:nth-child(3){animation-delay:.3s}
+@keyframes bdot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
 </style></head><body>
 <div id="app"></div>
-<button class="fab" onclick="plus()" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="buddy" onclick="openBuddy()" aria-label="Ask Fuel Buddy">🔥</button><button class="fab" onclick="plus()" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="nav"></nav><div id="m" onclick="if(event.target.id=='m')closeM()"><div id="mb"></div></div><div id="toast"></div>
 <input type="file" id="pic" accept="image/*" multiple hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="imp" accept=".json,application/json" hidden>
 <script>
@@ -388,6 +404,29 @@ function viewImg(id){const f=S.foods.find(x=>x.id==id);if(f&&f.img)openM(`<img s
 /* weight goal */
 function setGW(v){S.st.gw=v===''?'':R(toKg(v)*100)/100;save();render()}
 function goalInfo(){const s=wSeries(),gw=+S.st.gw;if(!s.length||!gw)return null;const start=s[0].kg,cur_=s[s.length-1].tr,r=wRate();const tot=start-gw,done=start-cur_;let eta=null;if(r&&r.kgwk<-0.02&&cur_>gw){const days=(cur_-gw)/(-r.kgwk/7);eta=days>730?'more than 2 years':new Date(Date.now()+days*864e5).toLocaleDateString(undefined,{month:'short',day:'numeric',year:days>300?'numeric':undefined})}return{gw,start,cur:cur_,pct:tot>0?Math.max(0,Math.min(1,done/tot)):0,left:cur_-gw,eta,r}}
+
+/* ===== Fuel Buddy (assistant) ===== */
+const BK='fuel.chat';let bMsgs=(()=>{try{return JSON.parse(localStorage.getItem(BK)||'[]')}catch(e){return[]}})(),bBusy=false;
+function bSave(){try{localStorage.setItem(BK,JSON.stringify(bMsgs.slice(-40)))}catch(e){}}
+const BQS=['What did I eat today?','How many calories do I have left?','How are my steps?','Am I losing weight?','Summarize my week','Snack ideas under 200 kcal','Is my deficit healthy?'];
+function bMd(t){let h=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const L=h.split('\n');let out='',ul=false;L.forEach(l=>{const m=/^\s*[-•]\s+(.*)/.exec(l);if(m){if(!ul){out+='<ul>';ul=true}out+='<li>'+m[1]+'</li>'}else{if(ul){out+='</ul>';ul=false}out+=(out&&!out.endsWith('</ul>')?'<br>':'')+l}});if(ul)out+='</ul>';return out}
+function bRender(){const box=$('#bmsgs');if(!box)return;box.innerHTML=(bMsgs.length?'':`<div class="bm a">Hey${S.st.name?' '+esc(S.st.name):''}! 👋 I'm Fuel Buddy. Ask me about what you've eaten, your steps, water, weight and progress, or anything about nutrition and your deficit.</div>`)+bMsgs.map(m=>`<div class="bm ${m.r}">${m.r=='u'?esc(m.t):bMd(m.t)}</div>`).join('')+(bBusy?`<div class="bm a" id="btyping"><span class="bdots"><span></span><span></span><span></span></span> <span class="sm mu" id="btyt"></span></div>`:'');box.scrollTop=box.scrollHeight}
+function openBuddy(){sfx.tap();openM(`<div class="bchat"><div class="row sp" style="margin-bottom:6px"><div class="mini row" style="gap:10px"><div class="bav">🔥</div><div><b>Fuel Buddy</b><div class="sm mu">Knows your logs · AI answers are estimates</div></div></div>${bMsgs.length?'<button class="btn s sm" style="white-space:nowrap" onclick="bClear()">New chat</button>':''}</div><div class="bmsgs" id="bmsgs"></div><div class="bchips">${BQS.map(q=>`<button onclick="bAsk(this.textContent)">${esc(q)}</button>`).join('')}</div><div class="binp"><textarea id="bq" rows="1" placeholder="Ask Fuel Buddy…" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'" onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();bAsk()}"></textarea><button class="bsend" onclick="bAsk()" aria-label="Send">↑</button></div></div>`);bRender()}
+function bClear(){bMsgs=[];bSave();openBuddy()}
+function buddyCtx(){const e=energy(false),s=S.st,U=s.unit=='oz'?'oz':'ml',wv=ml=>s.unit=='oz'?R(ml/29.5735):R(ml),td=day(today),tg=+s.cal||0;
+const days=[];for(let i=0;i<14;i++){const d=shift(today,-i),x=day(d);if(!(x.cal>0||x.steps||x.w||x.as.length))continue;const o={date:d,eaten_kcal:R(x.cal),target_kcal:tgtFor(d)||tg,under_target:underDay(d),steps:x.steps,water:wv(x.w),exercise_and_steps_kcal_est:R(x.ex)};if(s.mac)Object.assign(o,{protein_g:R(x.p),carbs_g:R(x.c),fat_g:R(x.f)});if(i<7){o.foods=x.fs.map(f=>`${f.meal}: ${f.name}${f.portion?' ('+f.portion+')':''}${f.s&&f.s!=1?' x'+f.s:''} = ${R(f.cal)} kcal`);o.activities=x.as.map(a=>`${a.name} ${a.min} min ≈ ${R(a.kcal)} kcal`)}days.push(o)}
+const ws=wSeries(),r=wRate(),st=streaks(),uc=underCount(30),wk0=weekStats(wk(today)),wk1=weekStats(shift(wk(today),-7));
+return JSON.stringify({today,now:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),
+settings:{calorie_target:tg,goal:s.goal,daily_deficit_goal:s.goal=='deficit'?+s.gamt||0:0,maintenance_est:e?e.base:null,bmr_est:e?e.bmr:null,step_goal:stepGoal(),water_goal:+s.wg||null,water_unit:U,weight_unit:wU(),eat_back_exercise:!!s.eb,tracks_macros:!!s.mac,macro_targets_g:s.mac?{protein:+s.p||null,carbs:+s.c||null,fat:+s.f||null}:null,age:+s.age||null,height_cm:+s.h||null,sex:s.sex},
+today_summary:{eaten_kcal:R(td.cal),remaining_kcal:tg?R(tg-td.cal+(s.eb?eatBack(td):0)):null,projected_deficit_kcal:e?R(energy(td.steps>0).base+td.ex-td.cal):null,steps:td.steps,step_goal_left:Math.max(0,stepGoal()-td.steps),water:wv(td.w)},
+streaks:{logging_days_in_a_row:st.log,under_target_days_in_a_row:st.und,under_target_last_30_days:uc.u+' of '+uc.l+' logged days'},
+weeks:{this_week:{avg_eaten:R(wk0.eat),avg_deficit_est:wk0.def==null?null:R(wk0.def),days_under:wk0.under,days_logged:wk0.n},last_week:{avg_eaten:R(wk1.eat),avg_deficit_est:wk1.def==null?null:R(wk1.def),days_under:wk1.under,days_logged:wk1.n}},
+weight:ws.length?{recent_weigh_ins:ws.slice(-12).map(x=>({date:x.date,weight:+wDisp(x.kg)})),trend_weight:+wDisp(ws[ws.length-1].tr),start_weight:+wDisp(ws[0].kg),rate_per_week:r?+(S.st.wu=='kg'?r.kgwk:r.kgwk*LB).toFixed(2):null,goal_weight:s.gw?+wDisp(+s.gw):null}:null,
+days_newest_first:days,frequent_foods:S.saved.slice(0,20).map(f=>f.name+' '+R(f.cal)+' kcal/serving'),badges_earned:BADGES.filter(b=>S.badges&&S.badges[b[0]]).map(b=>b[2])})}
+async function bAsk(txt){if(bBusy)return;const el=$('#bq'),q=(txt||(el&&el.value)||'').trim();if(!q)return;if(el){el.value='';el.style.height='auto'}
+const hist=bMsgs.filter(m=>m.r!='e').slice(-10);bMsgs.push({r:'u',t:q});bBusy=true;bSave();bRender();sfx.tap();
+try{const r=await aiCall({mode:'chat',question:q,history:hist,context:buddyCtx()},n=>{const t=$('#btyt');if(t)t.textContent='Google is busy, retrying ('+n+')…'});const a=String(r.reply||'').trim();if(!a)throw{message:'Buddy had no answer. Try asking another way.'};bMsgs.push({r:'a',t:a});sfx.add()}
+catch(e){bMsgs.push({r:'e',t:e.message||'Something went wrong. Try again.'})}bBusy=false;bSave();bRender()}
 function delSaved(id){S.saved=S.saved.filter(x=>x.id!=id);save();render()}
 function goalCard(){const s=S.st,e=energy(false),m=e?Math.round(e.base):null,minor=+s.age>0&&+s.age<18;
 return `<div class="card" style="background:var(--c2);margin:12px 0"><b>Set my target from a goal</b><label>Goal</label><select onchange="setv('goal',this.value)"><option value="deficit" ${s.goal=='deficit'?'selected':''}>Deficit (lose weight)</option><option value="maint" ${s.goal=='maint'?'selected':''}>Maintenance</option><option value="gain" ${s.goal=='gain'?'selected':''}>Surplus (gain)</option></select>${s.goal!='maint'?`<label>${s.goal=='deficit'?'Deficit':'Surplus'} per day (kcal)</label><input type="number" inputmode="numeric" value="${esc(s.gamt)}" onchange="setv('gamt',this.value,'number')">`:''}<div class="calc" style="margin-top:8px">${m?`Estimated maintenance: <b>${m} kcal</b> (resting + normal daily activity, no workouts). `:'Add age, height and weight above to get an estimate. '}${minor?'Because you are under 18, deficits are not suggested here.':''}</div><button class="btn" style="width:100%;margin-top:8px" onclick="applyGoal()">Set my calorie target</button></div>`}
