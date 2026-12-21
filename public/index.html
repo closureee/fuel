@@ -104,6 +104,9 @@ details summary{cursor:pointer;color:#9db4ff;font-size:14px;padding:8px 0}
 @keyframes bdot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
 
 .bmem{font-size:12px;color:#c9a7ff;margin:-2px 0 6px 6px}
+
+.offb{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,160px);z-index:40;background:#3a2a10;color:#ffd38a;border:1px solid #6b4a14;font-size:13px;font-weight:600;padding:6px 12px;border-radius:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none;white-space:nowrap}
+.offb.on{transform:translate(-50%,0)}
 </style></head><body>
 <div id="app"></div>
 <button class="buddy" onclick="openBuddy()" aria-label="Ask Fuel Buddy">🔥</button><button class="fab" onclick="plus()" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -121,17 +124,17 @@ let S=(()=>{try{const r=localStorage.getItem(K);if(r){const o=JSON.parse(r),d=de
 var sync={on:false,last:0,err:''},pt;
 function mig(){if(!S.st.imp){S.st.imp=1;S.st.wu='lb';if(S.st.unit=='ml'){S.st.unit='oz';S.st.wg=R((+S.st.wg||2000)/29.5735)}}}mig();
 function save(){if(+S.st.cal){S.tgtLog=S.tgtLog||{};if(S.tgtLog[today]!==+S.st.cal)S.tgtLog[today]=+S.st.cal}if(!save.b){clearTimeout(save.bt);save.bt=setTimeout(checkBadges,450)}S.updated=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Could not save on this device: storage full')}clearTimeout(pt);pt=setTimeout(push,1200)}
-function push(){api('data',{data:S,updated:S.updated}).then(()=>{sync.on=true;sync.last=Date.now();sync.err='';const sm=document.getElementById('syncmsg');if(sm)sm.innerHTML=syncMsg()}).catch(e=>{sync.on=false;sync.err=e.message})}
-let aiOn=false;async function aiCall(body,onTry){const pf=localStorage.getItem('fuel.aimodel')||'';for(let i=0;i<6;i++){const r=await api('ai',{...body,attempt:i,prefer:pf});if(!r.retry){if(r.model)try{localStorage.setItem('fuel.aimodel',r.model)}catch(e){}return r}if(i==0&&pf)try{localStorage.removeItem('fuel.aimodel')}catch(e){}onTry&&onTry(i+1)}throw{message:"Google's free AI is busy right now. Try again in a few minutes, or enter it by hand."}}
-async function aiCheck(){try{const r=await api('ai',null,'GET');if(r.on!==aiOn){aiOn=r.on;render()}}catch(e){}}
+function push(){api('data',{data:S,updated:S.updated}).then(()=>{sync.on=true;sync.last=Date.now();sync.err='';const sm=document.getElementById('syncmsg');if(sm)sm.innerHTML=syncMsg()}).catch(e=>{sync.on=false;sync.err=e.offline?'offline':e.message;sync.pending=true})}
+let aiOn=localStorage.getItem('fuel.aion')==='1';async function aiCall(body,onTry){const pf=localStorage.getItem('fuel.aimodel')||'';for(let i=0;i<6;i++){const r=await api('ai',{...body,attempt:i,prefer:pf});if(!r.retry){if(r.model)try{localStorage.setItem('fuel.aimodel',r.model)}catch(e){}return r}if(i==0&&pf)try{localStorage.removeItem('fuel.aimodel')}catch(e){}onTry&&onTry(i+1)}throw{message:"Google's free AI is busy right now. Try again in a few minutes, or enter it by hand."}}
+async function aiCheck(){try{const r=await api('ai',null,'GET');try{localStorage.setItem('fuel.aion',r.on?'1':'0')}catch(e){}if(r.on!==aiOn){aiOn=r.on;render()}}catch(e){}}
 const OLD_SITE='https://crunchmaxx.netlify.app';
 const isEmptyD=x=>!x||(!(x.foods||[]).length&&!(x.weights||[]).length&&!(x.water||[]).length&&!(x.acts||[]).length);
 async function migrate(auto){try{const r=await api('migrate',{from:OLD_SITE});if(!r.data||isEmptyD(r.data)){if(!auto)toast('No data found on the old app');return}
 const d=def();S={...d,...r.data,st:{...d.st,...r.data.st}};S.steps=S.steps||{};for(const k in (r.steps||{})){const v=r.steps[k];if(!S.steps[k]||v.t>S.steps[k].t)S.steps[k]={n:v.n,t:v.t,src:'health'}}
 mig();try{localStorage.setItem('fuel.migrated','1')}catch(e){}save();render(1);toast('Your data was copied from the old app ✓')}catch(e){if(!auto||e.message!='PIN required')toast('Could not copy old data: '+e.message)}}
 function migrateBtn(){if(!isEmptyD(S)&&!confirm('Replace the data on this app with the data from your old app?'))return;migrate(false)}
-async function pull(){aiCheck();try{const r=await api('data',null,'GET');sync.on=true;sync.err='';if(r.data&&r.updated>(S.updated||0)){const d=def();S={...d,...r.data,st:{...d.st,...r.data.st}};mig();localStorage.setItem(K,JSON.stringify(S))}else if(!r.data||r.updated<(S.updated||0))push();S.steps=S.steps||{};let ch=0;for(const d in (r.steps||{})){const v=r.steps[d];if(!S.steps[d]||v.t>S.steps[d].t){S.steps[d]={n:v.n,t:v.t,src:'health'};ch=1}}if(ch){localStorage.setItem(K,JSON.stringify(S));setTimeout(stepCheer,400)}sync.last=Date.now();if(isEmptyD(S)&&isEmptyD(r.data)&&!localStorage.getItem('fuel.migrated'))setTimeout(()=>migrate(true),50)}catch(e){sync.on=false;sync.err=e.message;if(e.message!='PIN required')toast(e.message)}const ae=document.activeElement;if(!(ae&&ae.type=='color'))render()}
-const syncMsg=()=>sync.on?`<b style="color:var(--ok)">Cloud sync is on.</b> Your records are saved on this device and in your cloud database, so they follow you across phone and computer. Last synced ${new Date(sync.last).toLocaleTimeString()}.`:`<b style="color:var(--c)">Cloud sync is off${sync.err?' ('+esc(sync.err)+')':''}.</b> Records are saved only on this device. Finish the setup guide to turn on syncing.`
+async function pull(){aiCheck();try{const r=await api('data',null,'GET');sync.on=true;sync.err='';if(r.data&&r.updated>(S.updated||0)){const d=def();S={...d,...r.data,st:{...d.st,...r.data.st}};mig();localStorage.setItem(K,JSON.stringify(S))}else if(!r.data||r.updated<(S.updated||0))push();S.steps=S.steps||{};let ch=0;for(const d in (r.steps||{})){const v=r.steps[d];if(!S.steps[d]||v.t>S.steps[d].t){S.steps[d]={n:v.n,t:v.t,src:'health'};ch=1}}if(ch){localStorage.setItem(K,JSON.stringify(S));setTimeout(stepCheer,400)}sync.last=Date.now();if(isEmptyD(S)&&isEmptyD(r.data)&&!localStorage.getItem('fuel.migrated'))setTimeout(()=>migrate(true),50)}catch(e){sync.on=false;sync.err=e.offline?'offline':e.message;if(e.message!='PIN required'&&!e.offline)toast(e.message)}const ae=document.activeElement;if(!(ae&&ae.type=='color'))render()}
+const syncMsg=()=>sync.err=='offline'?`<b style="color:var(--c)">You're offline.</b> Everything you log is saved on this phone and will sync to the cloud automatically when you're back online.`:sync.on?`<b style="color:var(--ok)">Cloud sync is on.</b> Your records are saved on this device and in your cloud database, so they follow you across phone and computer. Last synced ${new Date(sync.last).toLocaleTimeString()}.`:`<b style="color:var(--c)">Cloud sync is off${sync.err?' ('+esc(sync.err)+')':''}.</b> Records are saved only on this device. Finish the setup guide to turn on syncing.`
 const sfx=(()=>{let ctx=null;const on=()=>S.st.snd!==false;
 function c(){if(ctx&&ctx.state=='closed')ctx=null;if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(ctx.state!='running'){try{ctx.resume()}catch(e){}}return ctx}
 function wake(){if(!ctx)return;if(ctx.state!='running'){const old=ctx;ctx.resume().catch(()=>{}).then(()=>{if(ctx===old&&ctx.state!='running'){try{old.close()}catch(e){}ctx=null;c()}})}}
@@ -463,8 +466,9 @@ return `<div class="card" style="background:var(--c2);margin:12px 0"><b>Set my t
 function applyGoal(){const s=S.st,e=energy(false);if(!e)return toast('Add age, height and weight first');if(+s.age<18&&s.goal=='deficit')return toast('A deficit is not suggested under 18. Talk to a doctor or dietitian.');
 const m=Math.round(e.base),a=+s.gamt||0;let t=s.goal=='deficit'?m-a:s.goal=='gain'?m+a:m;const floor=s.sex=='m'?1500:1200;let msg='Target set to '+t+' kcal';if(t<floor){t=floor;msg='Set to '+floor+' kcal. Going lower is not recommended without a doctor.'}s.cal=Math.round(t);save();render();toast(msg)}
 const PINK='fuel.pin';
-async function api(path,body,method='POST',tries=0){const r=await fetch('/api/'+path,{method,headers:{'content-type':'application/json','x-pin':(localStorage.getItem(PINK)||'').trim()},body:method=='GET'?undefined:JSON.stringify(body)});
-if(r.status==401){if(tries>=2){localStorage.removeItem(PINK);throw{message:'Wrong PIN. It must match APP_PIN in Netlify exactly.'}}const p=prompt(tries?'That PIN did not match. Try again':'Enter your app PIN');if(p){localStorage.setItem(PINK,p.trim());return api(path,body,method,tries+1)}throw{message:'PIN required'}}
+const OFFMSG="You're offline. This needs internet, but everything else still works and saves on your phone.";
+async function api(path,body,method='POST',tries=0){if(navigator.onLine===false)throw{message:OFFMSG,offline:true};let r;try{r=await fetch('/api/'+path,{method,headers:{'content-type':'application/json','x-pin':(localStorage.getItem(PINK)||'').trim()},body:method=='GET'?undefined:JSON.stringify(body)})}catch(e){throw{message:navigator.onLine===false?OFFMSG:"Can't reach the internet right now. Check your connection and try again.",offline:true}}
+if(r.status==401){if(tries>=2){localStorage.removeItem(PINK);throw{message:'Wrong PIN. It must match APP_PIN in Cloudflare exactly.'}}const p=prompt(tries?'That PIN did not match. Try again':'Enter your app PIN');if(p){localStorage.setItem(PINK,p.trim());return api(path,body,method,tries+1)}throw{message:'PIN required'}}
 const j=await r.json().catch(()=>({}));if(!r.ok)throw{message:j.error||'Request failed ('+r.status+')'};return j}
 /* activity */
 const ACTS=[['Walking, moderate pace (3 mph)',3.5],['Walking, brisk (3.5 mph)',4.3],['Jogging',7],['Running (5 mph)',8.3],['Running (6 mph)',9.8],['Cycling, leisure',4],['Cycling, moderate',8],['Swimming, laps moderate',5.8],['Swimming, laps vigorous',9.8],['Basketball, game',8],['Basketball, shooting around',4.5],['Soccer',7],['Volleyball',3],['Tennis',7.3],['Weight training, light',3.5],['Weight training, vigorous',6],['HIIT / circuit training',8],['Jump rope',11.8],['Stair climbing',8.8],['Elliptical',5],['Yoga',2.5],['Pilates',3],['Dancing',5],['Hiking',6],['Housework, moderate',3.3],['Gardening',4]];
@@ -478,7 +482,12 @@ function saveAct(id){const a=S.acts.find(x=>x.id==id);a.name=$('#e_n').value;a.m
 
 $('#pic').onchange=$('#cam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)trayAdd(fs)};
 $('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),d=def();if(!Array.isArray(o.foods))throw 0;S={...d,...o,st:{...d.st,...o.st}};save();render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine!==false)pull()});
+function netBadge(){let b=document.getElementById('offb');const off=navigator.onLine===false;if(!b){b=document.createElement('div');b.id='offb';b.className='offb';document.body.appendChild(b)}b.textContent='📴 Offline · saving on phone';b.classList.toggle('on',off)}
+window.addEventListener('offline',()=>{netBadge();sync.err='offline';const sm=document.getElementById('syncmsg');if(sm)sm.innerHTML=syncMsg()});
+window.addEventListener('online',()=>{netBadge();sync.err='';toast('Back online ✓ syncing…');pull()});
+netBadge();
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 render(1);pull();setTimeout(checkBadges,700);
 </script></body></html>
